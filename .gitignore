@@ -1,0 +1,29 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+nirf_records.db
+nirf_records.db-wal
+nirf_records.db-shm
+temp_pdfs/
+nirf-evaluator-implementation-plan.md
+
+# Windows/WSL/OS metadata
+*:Zone.Identifier
+Thumbs.db
+.DS_Store
+
+# Secrets / local env
+.env
+.env.*
+
+# Exported data, backup DBs, logs
+*.csv
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# Editors
+.vscode/
+.idea/

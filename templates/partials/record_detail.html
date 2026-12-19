@@ -1,0 +1,88 @@
+<div class="space-y-4">
+  <div class="flex flex-wrap items-start justify-between gap-2">
+    <div>
+      <h3 class="text-lg font-bold text-slate-900">{{ record.college_name }}</h3>
+      <p class="text-xs text-slate-500">
+        {% if record.institute_id %}<span class="font-mono font-medium text-slate-700">{{ record.institute_id }}</span> · {% endif %}
+        {{ record.state or "State not set" }} · {{ record.category }} · {{ record.program }} · NIRF {{ record.nirf_year }}
+      </p>
+    </div>
+    <span class="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold {{ record.risk_tier | risk_badge }}">
+      {{ record.risk_tier }}
+    </span>
+  </div>
+
+  <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div class="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+      <div class="text-[11px] text-slate-500">Adj. Placement</div>
+      <div class="text-base font-bold text-slate-900">{{ record.adj_placement_rate | pct }}</div>
+    </div>
+    <div class="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+      <div class="text-[11px] text-slate-500">Completion Rate</div>
+      <div class="text-base font-bold text-slate-900">{{ record.completion_rate | pct }}</div>
+    </div>
+    <div class="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+      <div class="text-[11px] text-slate-500">Weighted Median</div>
+      <div class="text-base font-bold text-slate-900">{{ record.weighted_median_salary | inr }}</div>
+    </div>
+    <div class="rounded-lg border border-indigo-200 bg-indigo-50 p-2.5">
+      <div class="text-[11px] text-indigo-700">Probable Income</div>
+      <div class="text-base font-bold text-indigo-900">{{ record.probable_income | inr }}</div>
+    </div>
+  </div>
+
+  <div>
+    <h4 class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">3-Year Placement Breakdown</h4>
+    <div class="overflow-x-auto rounded-lg border border-slate-200">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 text-[11px] font-semibold text-slate-600">
+          <tr>
+            <th class="px-3 py-2">Academic Year</th>
+            <th class="px-3 py-2 text-right">Intake</th>
+            <th class="px-3 py-2 text-right">Lateral</th>
+            <th class="px-3 py-2 text-right">Graduated</th>
+            <th class="px-3 py-2 text-right">Placed</th>
+            <th class="px-3 py-2 text-right">Median Salary</th>
+            <th class="px-3 py-2 text-right">Higher Studies</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 bg-white">
+          {% for y in record.yearly_placements %}
+          <tr>
+            <td class="px-3 py-2 font-medium text-slate-900">{{ y.academic_year }}</td>
+            <td class="px-3 py-2 text-right">{{ y.intake if y.intake is not none else "—" }}</td>
+            <td class="px-3 py-2 text-right">{{ y.lateral_entry if y.lateral_entry is not none else 0 }}</td>
+            <td class="px-3 py-2 text-right">{{ y.graduated if y.graduated is not none else "—" }}</td>
+            <td class="px-3 py-2 text-right">{{ y.placed if y.placed is not none else "—" }}</td>
+            <td class="px-3 py-2 text-right">{{ y.median_salary_inr | inr }}</td>
+            <td class="px-3 py-2 text-right">{{ y.higher_studies if y.higher_studies is not none else "—" }}</td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="7" class="px-3 py-4 text-center text-slate-500">No yearly placement rows saved.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="space-y-1 text-xs text-slate-600">
+    <div>
+      <span class="font-semibold text-slate-700">Source PDF:</span>
+      {% if record.source_pdf_url and record.source_pdf_url != "Manual Upload" %}
+      <a href="{{ record.source_pdf_url }}" target="_blank" rel="noopener noreferrer" class="break-all text-indigo-600 hover:underline">
+        {{ record.source_pdf_url }}
+      </a>
+      {% else %}
+      <span>Manual Upload</span>
+      {% endif %}
+    </div>
+    {% if record.notes %}
+    <div><span class="font-semibold text-slate-700">Notes:</span> {{ record.notes }}</div>
+    {% endif %}
+    <div class="text-[11px] text-slate-400">
+      Saved {{ record.created_at }} UTC · Updated {{ record.updated_at }} UTC
+    </div>
+  </div>
+</div>

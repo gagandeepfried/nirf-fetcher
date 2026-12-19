@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}NIRF College Financing Evaluator{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <style>
+    .htmx-indicator { display: none; }
+    .htmx-request .htmx-indicator,
+    .htmx-request.htmx-indicator { display: inline-flex; }
+    form.is-submitting .submit-spinner { display: inline-flex; }
+    form.is-submitting .submit-label { display: none; }
+    .submit-spinner { display: none; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+  <header class="border-b border-slate-200 bg-white">
+    <div class="mx-auto flex max-w-[1600px] items-center justify-between px-4 py-3 sm:px-6">
+      <a href="/" class="flex items-center gap-2.5 text-slate-900 hover:text-indigo-700">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white">N</span>
+        <div>
+          <div class="text-sm font-semibold leading-tight">NIRF College Financing Evaluator</div>
+          <div class="text-[11px] text-slate-500">Deterministic local underwriting tool</div>
+        </div>
+      </a>
+      <nav class="flex items-center gap-2 text-sm font-medium">
+        <a href="/" class="rounded-md px-3 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900">New Evaluation</a>
+        <a href="/records" class="rounded-md px-3 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900">Saved Records</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-[1600px] px-4 py-6 sm:px-6">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

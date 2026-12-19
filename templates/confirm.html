@@ -1,0 +1,363 @@
+{% extends "base.html" %}
+{% block title %}Verify PDF — NIRF College Financing Evaluator{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+  <!-- Left Column: Candidate Tabs & Inline PDF Preview -->
+  <section class="flex flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-sm font-semibold text-slate-900">Source PDF Preview</h2>
+      {% if candidates|length > 1 %}
+      <span class="text-[11px] text-slate-500">Switching candidate discards unsaved edits.</span>
+      {% endif %}
+    </div>
+
+    {% if candidates|length > 1 %}
+    <div class="mb-3 flex flex-wrap gap-1.5">
+      {% for cand in candidates %}
+      <a
+        href="/candidate/{{ session_id }}/{{ loop.index0 }}"
+        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition
+          {% if loop.index0 == candidate_index %}
+            border-indigo-600 bg-indigo-50 text-indigo-800
+          {% else %}
+            border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100
+          {% endif %}"
+      >
+        <span>Candidate {{ loop.index }}</span>
+        <span class="rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
+          {{ "%.0f"|format(cand.score) }}/100
+        </span>
+        {% if cand.is_scanned %}
+        <span class="rounded bg-amber-100 px-1 py-0.5 text-[10px] font-semibold text-amber-800">Scanned</span>
+        {% endif %}
+        {% if cand.source_pdf_url != "Manual Upload" and not cand.is_official %}
+        <span class="h-2 w-2 rounded-full bg-amber-500" title="Third-party domain"></span>
+        {% endif %}
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="mb-2 flex items-center gap-2 text-xs text-slate-600">
+      <span class="rounded bg-slate-100 px-2 py-0.5 font-semibold text-slate-800">
+        Match Score: {{ "%.0f"|format(active_candidate.score) }}/100
+      </span>
+      {% if active_candidate.is_scanned %}
+      <span class="rounded bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">Scanned PDF</span>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="mb-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+      <span class="font-medium text-slate-700">Source:</span>
+      {% if active_candidate.source_pdf_url and active_candidate.source_pdf_url != "Manual Upload" %}
+        {% if active_candidate.is_official %}
+        <span class="inline-flex items-center rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+          Official domain
+        </span>
+        {% else %}
+        <span class="inline-flex items-center rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+          Third-party domain
+        </span>
+        {% endif %}
+        <a href="{{ active_candidate.source_pdf_url }}" target="_blank" rel="noopener noreferrer" class="min-w-0 flex-1 truncate text-indigo-600 hover:underline">
+          {{ active_candidate.source_pdf_url }}
+        </a>
+      {% else %}
+      <span>Manual Upload</span>
+      {% endif %}
+    </div>
+
+    {% if download_warnings %}
+    <details class="mb-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-600">
+      <summary class="cursor-pointer font-medium">Skipped {{ download_warnings|length }} other link(s)</summary>
+      <ul class="mt-1 list-disc space-y-0.5 pl-4 text-[11px]">
+        {% for w in download_warnings %}
+        <li>{{ w }}</li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+
+    <iframe
+      src="/temp-pdf/{{ session_id }}/{{ active_candidate.filename }}"
+      title="NIRF PDF Candidate Preview"
+      class="h-[78vh] w-full rounded-lg border border-slate-200 bg-slate-100"
+    ></iframe>
+  </section>
+
+  <!-- Right Column: Editable Metadata, 3-Year Table & Live Metrics -->
+  <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <h2 class="mb-3 text-base font-semibold text-slate-900">Verify &amp; Edit Extracted Data</h2>
+
+    {% if form_error %}
+    <div class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-800">
+      {{ form_error }}
+    </div>
+    {% endif %}
+
+    <form id="confirm-form" action="/confirm" method="post" class="space-y-4">
+      <input type="hidden" name="session_id" value="{{ session_id }}" />
+      <input type="hidden" name="candidate_index" value="{{ candidate_index }}" />
+
+      {% if duplicate %}
+      <div class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
+        <div class="font-semibold">
+          Duplicate record detected (ID #{{ duplicate.id }} — {{ duplicate.college_name }}, {{ duplicate.nirf_year }})
+        </div>
+        <p class="mt-0.5 text-amber-900">
+          An evaluation already exists for <strong>{{ duplicate.institute_id }}</strong> · {{ duplicate.category }} · {{ duplicate.program }} · {{ duplicate.nirf_year }}.
+          Choose how to save:
+        </p>
+        <div class="mt-2 flex flex-wrap gap-4 font-medium">
+          <label class="inline-flex items-center gap-1.5">
+            <input type="radio" name="duplicate_action" value="replace" checked class="text-indigo-600" />
+            Replace existing record #{{ duplicate.id }}
+          </label>
+          <label class="inline-flex items-center gap-1.5">
+            <input type="radio" name="duplicate_action" value="new" class="text-indigo-600" />
+            Save as a new separate record
+          </label>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <label for="c_college_name" class="block text-xs font-medium text-slate-700">College Name *</label>
+          <input
+            type="text"
+            id="c_college_name"
+            name="college_name"
+            required
+            value="{{ form_values.college_name }}"
+            class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+        </div>
+
+        <div>
+          <label for="c_institute_id" class="block text-xs font-medium text-slate-700">Institute ID</label>
+          <input
+            type="text"
+            id="c_institute_id"
+            name="institute_id"
+            value="{{ form_values.institute_id }}"
+            placeholder="e.g., IR-E-U-0456"
+            class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm uppercase focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+        </div>
+
+        <div>
+          <label for="c_state" class="block text-xs font-medium text-slate-700">State</label>
+          <input
+            type="text"
+            id="c_state"
+            name="state"
+            value="{{ form_values.state }}"
+            class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+        </div>
+
+        <div>
+          <label for="c_category" class="block text-xs font-medium text-slate-700">Category</label>
+          <select
+            id="c_category"
+            name="category"
+            class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+          >
+            {% for cat in categories %}
+            <option value="{{ cat }}" {% if form_values.category == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="c_nirf_year" class="block text-xs font-medium text-slate-700">NIRF Year</label>
+          <input
+            type="number"
+            id="c_nirf_year"
+            name="nirf_year"
+            value="{{ form_values.nirf_year }}"
+            required
+            class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+          />
+        </div>
+
+        <div class="sm:col-span-2">
+          <label for="c_program" class="block text-xs font-medium text-slate-700">Program Header</label>
+          <input
+            type="text"
+            id="c_program"
+            name="program"
+            value="{{ form_values.program }}"
+            class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+          />
+        </div>
+      </div>
+
+      <div>
+        <div class="mb-1.5 flex items-baseline justify-between gap-2">
+          <h3 class="text-sm font-semibold text-slate-900">3-Year Placement &amp; Higher Studies</h3>
+          <span class="text-[11px] text-slate-500">
+            {% if is_eng_ug %}
+            Cohort = Admitted Intake + Lateral Entry
+            {% else %}
+            Lateral Entry defaults to 0 for PG/Management
+            {% endif %}
+          </span>
+        </div>
+
+        <div class="overflow-x-auto rounded-lg border border-slate-200">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-[11px] font-semibold text-slate-600">
+              <tr>
+                <th class="px-2 py-2">Acad. Year</th>
+                <th class="px-2 py-2">Admitted Intake</th>
+                <th class="px-2 py-2 {% if is_eng_ug %}text-indigo-700{% endif %}">Lateral Entry</th>
+                <th class="px-2 py-2">Graduated</th>
+                <th class="px-2 py-2">Placed</th>
+                <th class="px-2 py-2">Median Salary (₹)</th>
+                <th class="px-2 py-2">Higher Studies</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 bg-white">
+              {% for row in yearly_rows %}
+              {% set idx = loop.index0 %}
+              <tr>
+                <td class="p-1.5">
+                  <input
+                    type="text"
+                    name="academic_year_{{ idx }}"
+                    value="{{ row.academic_year }}"
+                    placeholder="2023-24"
+                    hx-post="/recalculate"
+                    hx-target="#metrics-card"
+                    hx-swap="outerHTML"
+                    hx-include="closest form"
+                    hx-trigger="input changed delay:250ms"
+                    class="w-20 rounded border border-slate-300 px-1.5 py-1 text-xs"
+                  />
+                </td>
+                <td class="p-1.5">
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    name="intake_{{ idx }}"
+                    value="{{ row.intake | num }}"
+                    hx-post="/recalculate"
+                    hx-target="#metrics-card"
+                    hx-swap="outerHTML"
+                    hx-include="closest form"
+                    hx-trigger="input changed delay:250ms"
+                    class="w-16 rounded border border-slate-300 px-1.5 py-1 text-xs"
+                  />
+                </td>
+                <td class="p-1.5">
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    name="lateral_entry_{{ idx }}"
+                    value="{{ row.lateral_entry | num }}"
+                    hx-post="/recalculate"
+                    hx-target="#metrics-card"
+                    hx-swap="outerHTML"
+                    hx-include="closest form"
+                    hx-trigger="input changed delay:250ms"
+                    class="w-14 rounded border px-1.5 py-1 text-xs {% if is_eng_ug %}border-indigo-300 bg-indigo-50/40{% else %}border-slate-300{% endif %}"
+                  />
+                </td>
+                <td class="p-1.5">
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    name="graduated_{{ idx }}"
+                    value="{{ row.graduated | num }}"
+                    hx-post="/recalculate"
+                    hx-target="#metrics-card"
+                    hx-swap="outerHTML"
+                    hx-include="closest form"
+                    hx-trigger="input changed delay:250ms"
+                    class="w-16 rounded border border-slate-300 px-1.5 py-1 text-xs"
+                  />
+                </td>
+                <td class="p-1.5">
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    name="placed_{{ idx }}"
+                    value="{{ row.placed | num }}"
+                    hx-post="/recalculate"
+                    hx-target="#metrics-card"
+                    hx-swap="outerHTML"
+                    hx-include="closest form"
+                    hx-trigger="input changed delay:250ms"
+                    class="w-16 rounded border border-slate-300 px-1.5 py-1 text-xs"
+                  />
+                </td>
+                <td class="p-1.5">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    name="median_salary_inr_{{ idx }}"
+                    value="{{ row.median_salary_inr | num }}"
+                    placeholder="e.g., 1000000"
+                    hx-post="/recalculate"
+                    hx-target="#metrics-card"
+                    hx-swap="outerHTML"
+                    hx-include="closest form"
+                    hx-trigger="input changed delay:250ms"
+                    class="w-24 rounded border border-slate-300 px-1.5 py-1 text-xs"
+                  />
+                </td>
+                <td class="p-1.5">
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    name="higher_studies_{{ idx }}"
+                    value="{{ row.higher_studies | num }}"
+                    hx-post="/recalculate"
+                    hx-target="#metrics-card"
+                    hx-swap="outerHTML"
+                    hx-include="closest form"
+                    hx-trigger="input changed delay:250ms"
+                    class="w-16 rounded border border-slate-300 px-1.5 py-1 text-xs"
+                  />
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {% include "partials/metrics_card.html" %}
+
+      <div>
+        <label for="c_notes" class="block text-xs font-medium text-slate-700">Notes (optional)</label>
+        <textarea
+          id="c_notes"
+          name="notes"
+          rows="2"
+          placeholder="Any observations, discrepancies, or loan underwriting notes..."
+          class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+        >{{ form_values.notes }}</textarea>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-1">
+        <button
+          type="submit"
+          class="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+        >
+          Confirm &amp; Save
+        </button>
+      </div>
+    </form>
+
+    <form action="/cancel/{{ session_id }}" method="post" class="mt-2 flex justify-end">
+      <button type="submit" class="text-xs font-medium text-slate-500 hover:text-rose-600">
+        Cancel &amp; Discard Temp PDFs
+      </button>
+    </form>
+  </section>
+</div>
+{% endblock %}

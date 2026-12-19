@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}New Lookup — NIRF College Financing Evaluator{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-2xl">
+  <div class="mb-6 text-center">
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Evaluate a College's NIRF Placement Data</h1>
+    <p class="mt-1.5 text-sm text-slate-600">
+      Runs a live search for official Submitted Institute Data PDFs, ranks candidates, and opens a side-by-side verification screen.
+    </p>
+  </div>
+
+  {% if error %}
+  <div class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+    <div class="font-semibold">Action needed</div>
+    <p class="mt-0.5">{{ error }}</p>
+    {% if warnings %}
+    <ul class="mt-2 list-disc space-y-0.5 pl-5 text-xs text-rose-700">
+      {% for w in warnings %}
+      <li>{{ w }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <form action="/search" method="post" onsubmit="this.classList.add('is-submitting')" class="space-y-4">
+      <div>
+        <label for="college_name" class="block text-sm font-medium text-slate-700">
+          College Name <span class="text-rose-600">*</span>
+        </label>
+        <input
+          type="text"
+          id="college_name"
+          name="college_name"
+          required
+          value="{{ form_values.college_name }}"
+          placeholder="e.g., Indian Institute of Technology Madras"
+          class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+        />
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label for="category" class="block text-sm font-medium text-slate-700">Category</label>
+          <select
+            id="category"
+            name="category"
+            class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          >
+            {% for cat in categories %}
+            <option value="{{ cat }}" {% if form_values.category == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="program" class="block text-sm font-medium text-slate-700">Program</label>
+          <select
+            id="program"
+            name="program"
+            class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          >
+            {% for key, header in program_options %}
+            <option value="{{ key }}" {% if form_values.program == key or form_values.program == header %}selected{% endif %}>
+              {{ key }} — {{ header }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label for="nirf_year" class="block text-sm font-medium text-slate-700">NIRF Year</label>
+          <input
+            type="number"
+            id="nirf_year"
+            name="nirf_year"
+            min="2016"
+            max="{{ default_year + 1 }}"
+            value="{{ form_values.nirf_year }}"
+            class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+        </div>
+
+        <div>
+          <label for="state" class="block text-sm font-medium text-slate-700">
+            State <span class="text-xs font-normal text-slate-400">(optional)</span>
+          </label>
+          <input
+            type="text"
+            id="state"
+            name="state"
+            value="{{ form_values.state }}"
+            placeholder="e.g., Tamil Nadu"
+            class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+        </div>
+      </div>
+
+      <div class="pt-2">
+        <button
+          type="submit"
+          class="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+        >
+          <span class="submit-label">Search Live &amp; Fetch PDFs</span>
+          <span class="submit-spinner items-center gap-2">
+            <svg class="h-4 w-4 animate-spin text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            Searching &amp; downloading PDF candidates...
+          </span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <details class="mt-4 rounded-xl border border-slate-200 bg-white shadow-sm" {% if expand_manual %}open{% endif %}>
+    <summary class="cursor-pointer select-none px-6 py-4 text-sm font-semibold text-slate-800 hover:text-indigo-700">
+      Already have the PDF? Upload or Paste URL
+    </summary>
+    <div class="border-t border-slate-100 px-6 pb-6 pt-4">
+      <form action="/upload" method="post" enctype="multipart/form-data" onsubmit="this.classList.add('is-submitting')" class="space-y-4">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="u_college_name" class="block text-sm font-medium text-slate-700">
+              College Name <span class="text-xs font-normal text-slate-400">(auto-read if blank)</span>
+            </label>
+            <input
+              type="text"
+              id="u_college_name"
+              name="college_name"
+              value="{{ form_values.college_name }}"
+              placeholder="Optional override"
+              class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            />
+          </div>
+          <div>
+            <label for="u_state" class="block text-sm font-medium text-slate-700">State</label>
+            <input
+              type="text"
+              id="u_state"
+              name="state"
+              value="{{ form_values.state }}"
+              placeholder="Optional"
+              class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div>
+            <label for="u_category" class="block text-sm font-medium text-slate-700">Category</label>
+            <select
+              id="u_category"
+              name="category"
+              class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm"
+            >
+              {% for cat in categories %}
+              <option value="{{ cat }}" {% if form_values.category == cat %}selected{% endif %}>{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="u_program" class="block text-sm font-medium text-slate-700">Program</label>
+            <select
+              id="u_program"
+              name="program"
+              class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm"
+            >
+              {% for key, header in program_options %}
+              <option value="{{ key }}" {% if form_values.program == key or form_values.program == header %}selected{% endif %}>{{ key }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="u_nirf_year" class="block text-sm font-medium text-slate-700">NIRF Year</label>
+            <input
+              type="number"
+              id="u_nirf_year"
+              name="nirf_year"
+              min="2016"
+              max="{{ default_year + 1 }}"
+              value="{{ form_values.nirf_year }}"
+              class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm"
+            />
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 space-y-3">
+          <div>
+            <label for="pdf_file" class="block text-sm font-medium text-slate-700">Upload Local PDF File (max 35 MB)</label>
+            <input
+              type="file"
+              id="pdf_file"
+              name="pdf_file"
+              accept="application/pdf,.pdf"
+              class="mt-1 block w-full text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100"
+            />
+          </div>
+          <div class="text-center text-xs font-medium uppercase tracking-wide text-slate-400">or</div>
+          <div>
+            <label for="pdf_url" class="block text-sm font-medium text-slate-700">Paste Direct PDF URL (http/https)</label>
+            <input
+              type="url"
+              id="pdf_url"
+              name="pdf_url"
+              value="{{ form_values.pdf_url }}"
+              placeholder="https://example.ac.in/nirf-2025.pdf"
+              class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            />
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-900"
+        >
+          <span class="submit-label">Parse PDF &amp; Continue</span>
+          <span class="submit-spinner items-center gap-2">Parsing PDF...</span>
+        </button>
+      </form>
+    </div>
+  </details>
+</div>
+{% endblock %}

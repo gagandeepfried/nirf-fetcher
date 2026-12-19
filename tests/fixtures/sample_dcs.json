@@ -1,0 +1,84 @@
+{
+  "engineering_page1": "National Institutional Ranking Framework\nMinistry of Education\nGovernment of India\nData Capturing System: ENGINEERING\nSubmitted Institute Data for NIRF'2025'\nInstitute Name: Indian Institute of Technology Madras [IR-E-U-0456]\nSanctioned (Approved) Intake",
+  "generic_other_college_page1": "National Institutional Ranking Framework\nData Capturing System: ENGINEERING\nSubmitted Institute Data for NIRF'2025'\nInstitute Name: ABC College of Engineering and Technology [IR-E-C-9999]\n",
+  "engineering_cross_page": [
+    {
+      "text": "Placement & Higher Studies\nUG [4 Years Program(s)]",
+      "tables": [
+        {
+          "context_text": "Placement & Higher Studies\nUG [4 Years Program(s)]",
+          "rows": [
+            [
+              "Academic Year",
+              "No. of first year students intake in the year",
+              "No. of first year students admitted in the year",
+              "Academic Year",
+              "No. of students admitted through Lateral entry",
+              "Academic Year",
+              "No. of students graduating in minimum stipulated time",
+              "No. of students placed",
+              "Median salary of placed graduates(Amount in Rs.)",
+              "No. of students selected for Higher Studies"
+            ],
+            ["2020-21", "120", "118", "2021-22", "12", "2023-24", "120", "90", "1000000\n(Ten Lakh)", "20"],
+            ["2019-20", "120", "115", "2020-21", "10", "2022-23", "112", "80", "₹8,50,000.00", "18"]
+          ]
+        }
+      ]
+    },
+    {
+      "text": "Ph.D Student Details",
+      "tables": [
+        {
+          "context_text": "",
+          "rows": [
+            ["2018-19", "120", "110", "2019-20", "8", "2021-22", "105", "70", "Rs. 7,25,000 (Seven Lakh Twenty Five Thousand)", "15"]
+          ]
+        }
+      ]
+    }
+  ],
+  "multi_program_same_page": [
+    {
+      "text": "",
+      "tables": [
+        {
+          "context_text": "Placement & Higher Studies\nUG [4 Years Program(s)]",
+          "rows": [
+            [
+              "Academic Year",
+              "No. of first year students intake in the year",
+              "No. of first year students admitted in the year",
+              "Academic Year",
+              "No. of students admitted through Lateral entry",
+              "Academic Year",
+              "No. of students graduating in minimum stipulated time",
+              "No. of students placed",
+              "Median salary of placed graduates(Amount in Rs.)",
+              "No. of students selected for Higher Studies"
+            ],
+            ["2020-21", "100", "100", "2021-22", "0", "2023-24", "95", "75", "900000(Nine Lakh)", "10"]
+          ]
+        },
+        {
+          "context_text": "PG [2 Years Program(s)]",
+          "rows": [
+            [
+              "Academic Year",
+              "No. of first year students intake in the year",
+              "No. of first year students admitted in the year",
+              "Academic Year",
+              "No. of students graduating in minimum stipulated time",
+              "No. of students placed",
+              "Median salary of placed graduates(Amount in Rs.)",
+              "No. of students selected for Higher Studies"
+            ],
+            ["2022-23", "60", "58", "2023-24", "55", "48", "14,50,000", "2"],
+            ["2021-22", "60", "55", "2022-23", "52", "44", "NIL", "3"],
+            ["2020-21", "60", "54", "2021-22", "50", "40", "11,00,000(Eleven Lakh)", "4"]
+          ]
+        }
+      ]
+    }
+  ]
+}
